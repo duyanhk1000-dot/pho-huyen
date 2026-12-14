@@ -9,6 +9,15 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+// Optional .env next to this file (created manually on the server via
+// the panel file manager, never in the public repo): SUPABASE_URL,
+// SUPABASE_SERVICE_KEY for the durable save mirror.
+try {
+  for (const line of fs.readFileSync(path.join(__dirname, '.env'), 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.+?)\s*$/);
+    if (m && !process.env[m[1]]) process.env[m[1]] = m[2];
+  }
+} catch { /* no .env — file-only saves */ }
 process.env.VH_CLIENT_DIST = process.env.VH_CLIENT_DIST || path.join(__dirname, 'client');
 if (!process.env.VH_JWT_SECRET) {
   const secretFile = path.join(__dirname, '.vh-jwt-secret');

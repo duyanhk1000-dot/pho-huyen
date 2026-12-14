@@ -111,6 +111,7 @@ const schema_1 = require("@colyseus/schema");
 const shared_1 = require("@hanoi-virtual/shared");
 const actions_js_1 = require("./actions.js");
 const saveStore_js_1 = require("./saveStore.js");
+const supabaseSaves_js_1 = require("./supabaseSaves.js");
 const mineStore_js_1 = require("./mineStore.js");
 const config_js_1 = require("./config.js");
 const auth_js_1 = require("./auth.js");
@@ -1640,12 +1641,18 @@ gameServer.define('hanoi-virtual', HanoiVirtualRoom);
 // P8: restart recovery — scan the save store at boot and log its health.
 // Corrupt live files are NOT deleted here: load() falls back to the .bak
 // copy at join time, so a corrupt file still recovers.
-const bootScan = new saveStore_js_1.SaveStore().verifyAll();
-console.log(`[server] save store: ${bootScan.total} saves, ${bootScan.valid} valid` +
-    (bootScan.corrupt.length
-        ? `, ${bootScan.corrupt.length} corrupt (${bootScan.corrupt.join(', ')}; ${bootScan.backupAvailable} with backup)`
-        : ''));
-httpServer.listen(PORT, () => {
-    console.log(`[server] hanoi-virtual listening on :${PORT} (room "hanoi-virtual", ${(0, config_js_1.describeConfig)(CONFIG)})`);
+// Supabase save mirror (2026-12-14): pull durable saves down before
+// listening so a wiped/redeployed host disk starts from Supabase state.
+// No-op when SUPABASE_URL / SUPABASE_SERVICE_KEY are unset (PC dev).
+const bootStore = new saveStore_js_1.SaveStore();
+void (0, supabaseSaves_js_1.restoreSavesFromSupabase)(bootStore.dir).then(() => {
+    const bootScan = bootStore.verifyAll();
+    console.log(`[server] save store: ${bootScan.total} saves, ${bootScan.valid} valid` +
+        (bootScan.corrupt.length
+            ? `, ${bootScan.corrupt.length} corrupt (${bootScan.corrupt.join(', ')}; ${bootScan.backupAvailable} with backup)`
+            : ''));
+    httpServer.listen(PORT, () => {
+        console.log(`[server] hanoi-virtual listening on :${PORT} (room "hanoi-virtual", ${(0, config_js_1.describeConfig)(CONFIG)})`);
+    });
 });
 //# sourceMappingURL=index.js.map

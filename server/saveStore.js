@@ -66,6 +66,7 @@ exports.accountKey = accountKey;
 const fs = __importStar(require("node:fs"));
 const path = __importStar(require("node:path"));
 const shared_1 = require("@hanoi-virtual/shared");
+const supabaseSaves_js_1 = require("./supabaseSaves.js");
 /** Filesystem-unsafe characters (Windows + POSIX) -> '_'. */
 const UNSAFE = /[<>:"/\\|?*\x00-\x1F]/g;
 /** Derive the store key from a player name (dev-only, see header). */
@@ -112,6 +113,7 @@ class SaveStore {
             if (fs.existsSync(live))
                 fs.renameSync(live, this.bakPath(key));
             fs.renameSync(tmp, live);
+            (0, supabaseSaves_js_1.mirrorSave)(key, json); // Supabase mirror (no-op when unconfigured)
             return true;
         }
         catch (e) {
@@ -147,6 +149,7 @@ class SaveStore {
     }
     /** Delete live + backup + temp for an account (best effort). */
     clear(key) {
+        (0, supabaseSaves_js_1.mirrorClear)(key);
         for (const p of [this.livePath(key), this.bakPath(key), this.tmpPath(key)]) {
             try {
                 fs.rmSync(p, { force: true });
