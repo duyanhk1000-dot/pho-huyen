@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Phố Huyện - Full-Stack Multiplayer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=VT323&display=swap" rel="stylesheet">
+  <style>
+    /* ============ Enamel-sign design tokens (verbatim from original CSS) ============ */
+    :root {
+      --sign:#174a8b; --sign2:#0f3466; --enamel:#f3f1e8; --paper:#f7f4ea; --ink:#1b1626;
+      --ochre:#e3b04b; --teal:#2f7f78; --red:#c8372d; --green:#3f8f4a; --dim:#6b6a73; --line:#d8d2bf;
+      --font:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+      --pix:'VT323','Courier New',monospace;
+      --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+      --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body { height: 100%; }
+
+    body {
+      font-family: var(--font);
+      background: #13101c;
+      background-image:
+        radial-gradient(at 50% 0%, rgba(255,255,255,.03) 0%, transparent 50%),
+        repeating-linear-gradient(#0e1f3d, #0e1f3d 2px, #16335f 2px, #16335f 4px),
+        linear-gradient(180deg,#0e1f3d,#16335f,#23417a);
+      color: #e8e6e3;
+      overflow: hidden;
+      -webkit-user-select: none; user-select: none;
+      overscroll-behavior: none;
+      font-size: 15px;
+    }
+
+    button { font-family: inherit; touch-action: manipulation; cursor: pointer; }
+    input, textarea { -webkit-user-select: text; user-select: text; font-family: inherit; }
+
+    #game-canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+    #game-canvas canvas { display: block; touch-action: none; }
+
+    .plate {
+      background: var(--sign); color: var(--enamel);
+      border: 2px solid var(--enamel);
+      box-shadow: 0 0 0 2px var(--sign2), 0 4px 0 2px rgba(0,0,0,.3);
+      border-radius: 8px; padding: 5px 9px;
+    }
+    .small-plate { font-size: 12px; padding: 3px 8px; }
+
+    /* ============ HUD overlay: wrapper swallows NO input ============ */
+    /* Per web_game_phone_check: full-screen HUD wrappers get
+       pointer-events:none; only real buttons/controls get auto, so the
+       canvas keeps receiving pointer input (joystick / tap-to-move). */
+    #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+    #hud #topL, #hud #topR { pointer-events: none; }
+    #hud #nav, #hud #act, #hud #runBtn, #hud #decoBtn, #hud #chatbox { pointer-events: auto; }
+
+    /* ---- Pixel font, option 1 (user order 2026-12-03): VT323 for display
+       text (titles, buttons, HUD numbers, names). Long body/dialogue text
+       stays in Be Vietnam Pro for readability. VT323 is a narrow terminal
+       face, so display sizes run ~2-4px larger than the sans they replace. */
+    .pix, #clock, #bank, #zone, #trk, #qArrowLbl, #chatbox header,
+    #chat-tabs button, #chat-dm-peers .chat-peer, #chat-send,
+    #modal-root .sign h2, #modal-root .body h3, #modal-root .chip-btn,
+    #decoBtn, #title h1, #title button, #title .field label, .tag, button.tag,
+    #nav button small, .actBtn, .sr .sv { font-family: var(--pix); }
+    #clock { font-size: 17px; }
+    #bank { font-size: 17px; }
+    #zone { font-size: 16px; }
+    #trk { font-size: 15px; }
+    #qArrowLbl { font-size: 14px; }
+    #chatbox header { font-size: 16px; }
+    #chat-tabs button { font-size: 15px; }
+    #chat-dm-peers .chat-peer { font-size: 15px; }
+    #chat-send { font-size: 17px; }
+    #modal-root .sign h2 { font-size: 20px; }
+    #modal-root .body h3 { font-size: 17px; }
+    #modal-root .chip-btn { font-size: 16px; }
+    #decoBtn { font-size: 17px; }
+    #title h1 { font-size: 34px; }
+    #title button { font-size: 19px; }
+    #title .field label { font-size: 15px; }
+    .tag { font-size: 14px; }
+    button.tag { font-family: var(--pix); }
+    #nav button small { font-size: 13px; }
+    .actBtn { font-size: 17px; }
+    .sr .sv { font-size: 15px; }
+
+    /* ---- Top-left: 7 stat bars ---- */
+    #topL { position: absolute; left: calc(8px + var(--sal)); top: calc(8px + var(--sat)); width: 132px; padding: 6px 8px; }
+    #stats { display: flex; flex-direction: column; gap: 2px; }
+    .sr { display: flex; align-items: center; gap: 5px; height: 16px; font-size: 11px; }
+    .sr > span { width: 16px; text-align: center; font-size: 12px; flex: 0 0 auto; }
+    .sr .bar { height: 8px; background: rgba(0,0,0,.28); border-radius: 2px; overflow: hidden; flex: 1; border: 1px solid rgba(255,255,255,.25); }
+    .sr .bar i { display: block; height: 100%; background: #6fd08a; transition: width .25s; }
+    .sr .sv { width: 20px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+    .sr em { width: 12px; font-style: normal; font-weight: 800; color: #ffb3a8; flex: 0 0 auto; text-align: center; }
+    .sr.mid .bar i { background: #e8c04b; }
+    .sr.low .bar i { background: #e8584a; }
+    .sr.low { animation: pulse 1s infinite; }
+    .sr.crit .bar i { background: #d92b1f; }
+    .sr.crit { animation: pulse .45s infinite; }
+    @keyframes pulse { 50% { opacity: .55; } }
+
+    /* ---- Top-right: clock ABOVE money (locked layout) ---- */
+    #topR {
+      position: absolute; right: calc(8px + var(--sar)); top: calc(8px + var(--sat));
+      text-align: right; display: flex; flex-direction: column; gap: 5px; align-items: flex-end;
+      max-width: 56vw;
+    }
+    #clock { font-variant-numeric: tabular-nums; }
+    #cash { font-family: var(--pix); font-size: 24px; line-height: 1; letter-spacing: .5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    #bank { opacity: .9; font-variant-numeric: tabular-nums; }
+    #zone { font-variant-numeric: tabular-nums; }
+    #zone.flip { animation: zflip .45s ease-out; }
+    @keyframes zflip {
+      from { transform: perspective(320px) rotateX(-90deg) translateY(-14px); opacity: 0; }
+      to { transform: perspective(320px) rotateX(0) translateY(0); opacity: 1; }
+    }
+    #status { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+    .tag { background: var(--red); color: #fff; font-weight: 700; padding: 3px 7px; border-radius: 5px; border: 1.5px solid #fff; }
+    /* Jail soft-lock fix (2026-12-03): the "⛓ Tù …" tag is a <button>
+       while jailed — same look as the span tags (font + pointer). */
+    button.tag { cursor: pointer; }
+    .tag.info { background: var(--teal); }
+    /* Tracker lives INSIDE #topR (task lock) — right-aligned plate under
+       the status tags. The HTML centers it at the top of the screen; here
+       it cannot collide with #topR because it is a child of it. */
+    #trk {
+      display: none; max-width: 100%; font-weight: 600; text-align: right;
+      padding: 5px 10px; background: #fff7d6; color: var(--ink); border-color: var(--ochre);
+      box-shadow: 0 0 0 2px #a8812d, 0 4px 0 2px rgba(0,0,0,.25);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ---- Toasts ---- */
+    #toast-container {
+      position: fixed; left: 50%; transform: translateX(-50%);
+      /* Below the top plates (#topR is ~150px tall with tags) — at 70px a
+         toast covered the clock/money (phone check). */
+      top: calc(170px + var(--sat)); display: flex; flex-direction: column; gap: 6px;
+      align-items: center; width: min(92vw, 440px); pointer-events: none; z-index: 9999;
+    }
+    .toast {
+      background: var(--enamel); color: var(--ink); border: 2px solid var(--sign);
+      border-left-width: 8px; border-radius: 8px; padding: 7px 11px; font-size: 13px; font-weight: 500;
+      box-shadow: 0 4px 12px rgba(0,0,0,.35); animation: tin .25s;
+      transition: opacity .45s, transform .45s; max-width: 100%;
+    }
+    .toast.good { border-left-color: var(--green); }
+    .toast.warn { border-left-color: var(--ochre); }
+    .toast.out { opacity: 0; transform: translateY(-8px); }
+    @keyframes tin { from { opacity: 0; transform: translateY(-8px); } }
+
+    /* ---- Bottom nav (7 × 52px buttons; ≥44px touch targets) ---- */
+    #nav {
+      position: absolute; left: 50%; transform: translateX(-50%);
+      bottom: calc(8px + var(--sab)); display: flex; gap: 6px; padding: 6px;
+      max-width: calc(100vw - 16px);
+    }
+    #nav button {
+      width: 52px; height: 52px; min-width: 44px; min-height: 44px; border-radius: 8px;
+      border: 2px solid var(--enamel); background: var(--sign2); color: var(--enamel);
+      font-size: 20px; line-height: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 1px; position: relative;
+    }
+    #nav button small { font-weight: 600; }
+    #nav button.alert { background: var(--ochre); color: var(--ink); animation: pulse 1s infinite; }
+    #nav button:active { transform: translateY(2px); }
+    #nav .badge-dot {
+      display: none; position: absolute; top: 4px; right: 4px;
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--red); border: 2px solid #fff;
+    }
+    #nav button.alert .badge-dot { display: block; }
+
+    /* ---- Action buttons (act-bar fix 2026-12-02: EVERY act gets its
+       own button, stacked in a VERTICAL column at 85% size — the
+       horizontal row ran off the right edge on phones; the column is
+       built dynamically by Hud.setActs) ---- */
+    #act { position: absolute; right: calc(14px + var(--sar)); bottom: calc(84px + var(--sab)); display: none; flex-direction: column; align-items: flex-end; gap: 7px; max-width: calc(100vw - 28px); max-height: calc(100vh - 220px); overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
+    #act::-webkit-scrollbar { display: none; }
+    .actBtn {
+      min-height: 53px; min-width: 109px; max-width: 53vw; border-radius: 9px;
+      border: 3px solid var(--ink); background: var(--ochre); color: var(--ink);
+      font-weight: 800; padding: 5px 12px; display: flex;
+      align-items: center; gap: 8px; box-shadow: 0 4px 0 #8a6a1f, 0 7px 12px rgba(0,0,0,.35);
+      text-align: left; flex: 0 0 auto;
+    }
+    .actBtn:active { transform: translateY(2.5px); box-shadow: 0 2px 0 #8a6a1f; }
+    .actBtn .ic { font-size: 22px; }
+
+    /* ---- Quest-target arrow (Phase 4, HTML arrowTo) ---- */
+    #qArrow { position: fixed; z-index: 40; pointer-events: none; display: none; flex-direction: column; align-items: center; }
+    #qArrow.on { transform: translate(-50%, -100%); animation: qBob 1s ease-in-out infinite; }
+    #qArrow.edge { transform: translate(-50%, -50%); }
+    @keyframes qBob { 0%, 100% { margin-top: 0; } 50% { margin-top: -6px; } }
+    #qArrowIc { font-size: 26px; line-height: 1; text-shadow: 0 2px 0 rgba(0,0,0,.45); }
+    #qArrowLbl { font-weight: 700; background: #1b1626; color: #fff; padding: 2px 8px; border-radius: 99px; white-space: nowrap; margin-top: 2px; }
+
+    /* ---- Run toggle ---- */
+    #runBtn {
+      position: absolute; left: calc(14px + var(--sal)); bottom: calc(84px + var(--sab));
+      width: 52px; height: 52px; border-radius: 50%; border: 2px solid var(--enamel);
+      background: var(--sign2); color: #fff; font-size: 22px; opacity: .9;
+    }
+    #runBtn.on { background: var(--ochre); color: var(--ink); }
+
+    /* ---- Decorate button (B4, G-1.1 — HTML #decoBtn L53: room only).
+       DEVIATION from the HTML's spot (left 76px, bottom 88px): the FS
+       act button grows leftward with long labels ('Ngồi nghỉ (hồi thể
+       lực)') and its ⋯ chooser covered the Trang trí button at 390px
+       (probe-caught). Raised above the control row, clear of #act. */
+    #decoBtn {
+      position: absolute; left: calc(14px + var(--sal)); bottom: calc(152px + var(--sab));
+      display: none; border-radius: 10px; border: 2px solid var(--enamel);
+      background: var(--teal, #2f7f78); color: #fff; font-weight: 700;
+      padding: 10px 14px;
+    }
+
+    /* ---- Joystick (positioned by input.ts at the touch point) ---- */
+    #joy {
+      position: fixed; width: 118px; height: 118px; border-radius: 50%;
+      border: 3px solid rgba(255,255,255,.55); background: rgba(23,74,139,.28);
+      display: none; z-index: 4; pointer-events: none;
+    }
+    #joy i {
+      position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px;
+      border-radius: 50%; background: rgba(243,241,232,.85); border: 2px solid var(--sign);
+    }
+
+    /* ---- Chat box (collapsible; hidden until .open) ---- */
+    #chatbox {
+      position: absolute; left: calc(8px + var(--sal)); bottom: calc(84px + var(--sab));
+      width: min(320px, 86vw); max-height: 42vh;
+      background: var(--paper); color: var(--ink);
+      border: 2px solid var(--sign); border-radius: 10px;
+      display: none; flex-direction: column; overflow: hidden;
+      box-shadow: 0 4px 16px rgba(0,0,0,.4);
+    }
+    #chatbox.open { display: flex; }
+    #chatbox header {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--sign); color: var(--enamel); padding: 6px 10px;
+      font-weight: 700;
+    }
+    #chatbox-toggle {
+      width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--enamel);
+      background: transparent; color: var(--enamel); font-size: 14px; line-height: 1;
+    }
+    #chat-log { flex: 1; overflow-y: auto; padding: 8px 10px; font-size: 13px; line-height: 1.45; min-height: 80px; }
+    #chat-log .chat-line { margin-bottom: 4px; word-wrap: break-word; }
+    #chat-log .chat-line b { color: var(--sign); }
+    #chat-log .chat-line.sys { color: var(--dim); font-style: italic; }
+    #chatbox .chat-row { display: flex; gap: 6px; padding: 8px; border-top: 1px solid var(--line); }
+    #chat-input {
+      flex: 1; min-width: 0; padding: 8px 10px; font-size: 14px;
+      border: 2px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink);
+    }
+    #chat-send {
+      min-width: 44px; min-height: 44px; padding: 0 12px; border-radius: 8px;
+      border: 2px solid var(--sign2); background: var(--ochre); color: var(--ink);
+      font-weight: 700;
+    }
+    #chatbox.collapsed #chat-log, #chatbox.collapsed .chat-row, #chatbox.collapsed #chat-tabs, #chatbox.collapsed #chat-dm-peers, #chatbox.collapsed #chat-zone-label { display: none; }
+
+    /* ---- Chat tabs (Part B fix B11, G-3.3 — HTML UI.chatPanel L3660) ---- */
+    #chat-tabs { display: flex; gap: 4px; padding: 6px 8px 0; flex: none; }
+    #chat-tabs button {
+      flex: 1; min-width: 0; padding: 6px 2px; font-weight: 700;
+      border: 2px solid var(--line); border-radius: 8px 8px 0 0; border-bottom: 0;
+      background: var(--enamel); color: var(--ink); font-family: inherit; cursor: pointer;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    #chat-tabs button.on { background: var(--ochre); }
+    #chat-dm-peers {
+      display: flex; gap: 4px; flex-wrap: wrap; padding: 6px 8px 0; max-height: 76px;
+      overflow-y: auto; flex: none;
+    }
+    #chat-dm-peers .chat-peer {
+      padding: 4px 9px; min-height: 30px; font-weight: 600;
+      border: 2px solid var(--sign2); border-radius: 99px; background: var(--enamel);
+      color: var(--ink); font-family: inherit; cursor: pointer;
+    }
+    #chat-dm-peers .chat-peer.on { background: var(--ochre); }
+    #chat-zone-label { padding: 6px 10px 0; font-size: 12px; color: var(--dim); flex: none; }
+
+    /* ---- Modal root (worker C2 renders panels into it) ---- */
+    #modal-root:empty { display: none; }
+    #modal-root .wrap {
+      position: fixed; inset: 0; display: flex; align-items: flex-end; justify-content: center;
+      background: rgba(14,10,28,.5); z-index: 20;
+    }
+    #modal-root .sheet {
+      width: min(540px, 100%); max-height: 90vh; max-height: 90dvh;
+      background: var(--paper); color: var(--ink);
+      border: 3px solid var(--sign); border-bottom: 0; border-radius: 16px 16px 0 0;
+      display: flex; flex-direction: column; box-shadow: 0 -6px 30px rgba(0,0,0,.45);
+      animation: up .22s ease-out;
+    }
+    @keyframes up { from { transform: translateY(40px); opacity: .4; } }
+    #modal-root .sign {
+      background: var(--sign); color: var(--enamel); display: flex; justify-content: space-between;
+      align-items: center; padding: 9px 12px 9px 16px; border-bottom: 3px solid var(--enamel);
+      box-shadow: inset 0 -3px 0 var(--sign2);
+    }
+    #modal-root .sign h2 { font-weight: 700; line-height: 1.2; }
+    #modal-root .x {
+      width: 38px; height: 38px; min-width: 38px; min-height: 38px; border-radius: 50%;
+      border: 2px solid var(--enamel); background: transparent; color: var(--enamel); font-size: 16px;
+    }
+    #modal-root .body { overflow: auto; padding: 12px 14px 18px; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+    #modal-root .body h3 { margin: 0 0 6px; color: var(--sign); font-weight: 700; }
+    #modal-root .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    #modal-root .chip-btn {
+      min-height: 44px; padding: 8px 14px; border-radius: 8px; font-weight: 600;
+      border: 2px solid var(--sign2); background: var(--enamel); color: var(--ink);
+    }
+    #modal-root .chip-btn.on { background: var(--ochre); }
+    #modal-root .dim { color: var(--dim); font-size: 12.5px; }
+
+    /* Modal open: hide the floating action controls (HTML rule, verbatim ids) */
+    body.modal #act, body.modal #joy, body.modal #runBtn, body.modal #decoBtn { display: none !important; }
+
+    /* Chat open: the chat box covers #act/#runBtn on a phone (phone check),
+       so hide them until the chat closes. */
+    body.chat-open #act, body.chat-open #runBtn, body.chat-open #decoBtn { display: none !important; }
+
+    /* ---- Title screen (P7) ---- */
+    #title {
+      position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center;
+      background: rgba(14,10,28,.72); padding: 16px;
+    }
+    #title[hidden] { display: none; }
+    #title .card {
+      width: min(420px, 100%); background: var(--paper); color: var(--ink);
+      border: 3px solid var(--sign); border-radius: 16px; padding: 18px 16px 20px;
+      box-shadow: 0 -6px 30px rgba(0,0,0,.45); text-align: center;
+    }
+    #title h1 { color: var(--sign); margin-bottom: 2px; }
+    #title .sub { color: var(--dim); font-size: 13px; margin-bottom: 14px; }
+    #title .saveinfo {
+      font-size: 13.5px; font-weight: 600; background: #fff7d6; border: 2px solid var(--ochre);
+      border-radius: 8px; padding: 8px 10px; margin-bottom: 12px;
+    }
+    #title .row { display: flex; flex-direction: column; gap: 8px; }
+    #title button {
+      min-height: 48px; border-radius: 10px; border: 2px solid var(--sign2);
+      background: var(--ochre); color: var(--ink); font-weight: 700;
+    }
+    #title button.secondary { background: var(--enamel); color: var(--ink); }
+    #title button.ghost { background: transparent; border-color: var(--line); color: var(--dim); font-weight: 600; }
+    #title input, #title textarea {
+      width: 100%; padding: 10px; font-size: 14px; border: 2px solid var(--line);
+      border-radius: 8px; background: #fff; color: var(--ink);
+    }
+    #title textarea { min-height: 84px; resize: vertical; }
+    #title .field { text-align: left; margin-bottom: 10px; }
+    #title .field label { display: block; font-weight: 700; color: var(--sign); margin-bottom: 4px; }
+    #title .err { color: var(--red); font-size: 13px; min-height: 18px; margin: 6px 0; font-weight: 600; }
+    #title .looks { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; }
+    #title .looks button { min-width: 48px; min-height: 48px; padding: 4px 10px; font-size: 22px; background: var(--enamel); }
+    #title .looks button.on { background: var(--ochre); }
+    #title .hint { font-size: 12px; color: var(--dim); margin-top: 10px; line-height: 1.5; }
+
+    /* ---- Phone widths ---- */
+    @media (max-width: 380px) {
+      #nav button { width: 48px; height: 48px; font-size: 18px; }
+      #topL { width: 122px; }
+      #cash { font-size: 24px; }
+    }
+    @media (max-width: 340px) {
+      #nav button { width: 44px; height: 44px; font-size: 17px; }
+      #nav button small { font-size: 8.5px; }
+      #topL { width: 112px; }
+      .actBtn { min-width: 104px; }
+    }
+    @media (min-width: 700px) {
+      #modal-root .wrap { align-items: center; }
+      #modal-root .sheet { border-radius: 16px; border-bottom: 3px solid var(--sign); }
+    }
+  </style>
+  <script type="module" crossorigin src="/assets/index-DL4rjA3P.js"></script>
+</head>
+<body>
+  <!-- Game canvas (PixiJS will take over) -->
+  <div id="game-canvas"></div>
+
+  <!-- HUD overlay (wrapper is pointer-events:none; only controls are live) -->
+  <div id="hud">
+    <!-- Top-left: 7 stat bars (icon + bar + numeric value + !! / ! marker) -->
+    <div id="topL" class="plate">
+      <div id="stats">
+        <div class="sr" id="sr-hunger" title="Đói"><span>🍖</span><div class="bar"><i id="hunger-bar"></i></div><b class="sv" id="hunger-val">100</b><em id="hunger-mark"></em></div>
+        <div class="sr" id="sr-thirst" title="Khát"><span>💧</span><div class="bar"><i id="thirst-bar"></i></div><b class="sv" id="thirst-val">100</b><em id="thirst-mark"></em></div>
+        <div class="sr" id="sr-energy" title="Năng lượng"><span>⚡</span><div class="bar"><i id="energy-bar"></i></div><b class="sv" id="energy-val">100</b><em id="energy-mark"></em></div>
+        <div class="sr" id="sr-health" title="Sức khỏe"><span>❤️</span><div class="bar"><i id="health-bar"></i></div><b class="sv" id="health-val">100</b><em id="health-mark"></em></div>
+        <div class="sr" id="sr-mood" title="Tinh thần"><span>😊</span><div class="bar"><i id="mood-bar"></i></div><b class="sv" id="mood-val">100</b><em id="mood-mark"></em></div>
+        <div class="sr" id="sr-hygiene" title="Vệ sinh"><span>🧼</span><div class="bar"><i id="hygiene-bar"></i></div><b class="sv" id="hygiene-val">100</b><em id="hygiene-mark"></em></div>
+        <div class="sr" id="sr-stamina" title="Thể lực"><span>🏃</span><div class="bar"><i id="stamina-bar"></i></div><b class="sv" id="stamina-val">100</b><em id="stamina-mark"></em></div>
+      </div>
+    </div>
+
+    <!-- Top-right: clock ABOVE money (locked layout), then zone, status, tracker -->
+    <div id="topR">
+      <div class="plate small-plate" id="clock">☀️ Thứ 2 07:00 · Ngày 1</div>
+      <div class="plate"><div id="cash">0 ₫</div><div id="bank">🏦 0 ₫</div></div>
+      <div class="plate small-plate" id="zone">📍 Ngõ Khởi Đầu</div>
+      <div id="status"></div>
+      <div id="trk" class="plate"></div>
+    </div>
+
+    <!-- Action buttons (built dynamically by Hud.setActs — one button
+         per available act, no "⋯" rotation) -->
+    <div id="act"></div>
+
+    <!-- Quest-target arrow (Phase 4, HTML arrowTo) -->
+    <div id="qArrow"><span id="qArrowIc">▼</span><span id="qArrowLbl">Nhiệm vụ</span></div>
+
+    <!-- Run toggle -->
+    <button id="runBtn" aria-label="Chạy">🏃</button>
+
+    <!-- Decorate (B4, G-1.1 — HTML #decoBtn L167/3725: shown only in the
+         room, opens UI.decorate). Sits above the run button on the left. -->
+    <button id="decoBtn" aria-label="Trang trí phòng">🛋 Trang trí</button>
+
+    <!-- Bottom nav -->
+    <nav id="nav" class="plate">
+      <button id="nI" aria-label="Túi đồ">🎒<small>Túi</small></button>
+      <button id="nP" aria-label="Hồ sơ">👤<small>Hồ sơ</small></button>
+      <button id="nQ" aria-label="Nhiệm vụ">📜<small>Việc</small><span class="badge-dot"></span></button>
+      <button id="nM" aria-label="Bản đồ">🗺️<small>Bản đồ</small></button>
+      <button id="nC" aria-label="Chat">💬<small>Chat</small></button>
+      <button id="nF" aria-label="Bạn bè">👥<small>Bạn bè</small><span class="badge-dot"></span></button>
+      <button id="nS" aria-label="Cài đặt">⚙️<small>Cài đặt</small></button>
+    </nav>
+
+    <!-- Chat box (collapsible; coordinator adds .open to show) -->
+    <div id="chatbox">
+      <header><span id="chatbox-title">Trò chuyện</span><button id="chatbox-toggle" aria-label="Thu gọn chat">–</button></header>
+      <!-- Part B fix B11 (G-3.3): 4 chat tabs — HTML UI.chatPanel L3660:
+           global / zone / DM / sys. The DM row holds one chip per bot
+           (HTML L3669); the zone row names the current zone. -->
+      <div id="chat-tabs" role="tablist">
+        <button type="button" data-ch="global" class="on">🌐 Chung</button>
+        <button type="button" data-ch="zone">📍 Khu vực</button>
+        <button type="button" data-ch="dm">✉️ Riêng</button>
+        <button type="button" data-ch="sys">🔔 Hệ thống</button>
+      </div>
+      <div id="chat-dm-peers" class="chips" style="display:none"></div>
+      <div id="chat-zone-label" class="dim" style="display:none"></div>
+      <div id="chat-log"></div>
+      <div class="chat-row">
+        <input id="chat-input" type="text" placeholder="Nhắn…" autocomplete="off" maxlength="200">
+        <button id="chat-send">Gửi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Joystick (shown by input.ts at the touch point) -->
+  <div id="joy"><i id="joy-knob"></i></div>
+
+  <!-- Toasts -->
+  <div id="toast-container"></div>
+
+  <!-- Modal root (EMPTY — worker C2 renders panels into it) -->
+  <div id="modal-root"></div>
+
+  <!-- Title screen (P7): shown on first run; hidden once the player starts.
+       Fresh start is the default — a save is loaded only when the player
+       picks "Tiếp tục" or "Nhập mã lưu". ?autostart=1 skips this screen
+       (phone-check / smoke scripts). -->
+  <div id="title" hidden>
+    <div class="card">
+      <h1>🏙️ Phố Huyện</h1>
+      <div class="sub">Sống, làm việc và khám phá Phố Huyện</div>
+      <div id="title-saveinfo" class="saveinfo" hidden></div>
+      <div id="title-main" class="row">
+        <button id="title-continue">▶ Tiếp tục</button>
+        <button id="title-new" class="secondary">🆕 Nhân vật mới</button>
+        <button id="title-import" class="secondary">📥 Nhập mã lưu</button>
+      </div>
+      <div id="title-newform" hidden>
+        <div class="field"><label for="title-name">Tên nhân vật (ít nhất 2 ký tự)</label><input id="title-name" type="text" maxlength="24" placeholder="VD: An"></div>
+        <div class="field"><label>Trang phục</label><div class="looks" id="title-looks"></div></div>
+        <div class="row"><button id="title-create">Bắt đầu</button><button id="title-new-back" class="ghost">← Quay lại</button></div>
+      </div>
+      <div id="title-importform" hidden>
+        <div class="field"><label for="title-code">Dán mã lưu (từ bản HTML hoặc từ một thiết bị khác)</label><textarea id="title-code" placeholder="Mã lưu base64…"></textarea></div>
+        <div class="row"><button id="title-import-go">Tải dữ liệu</button><button id="title-import-back" class="ghost">← Quay lại</button></div>
+      </div>
+      <div id="title-err" class="err"></div>
+      <div class="hint">Dữ liệu lưu trên máy chủ này và trên trình duyệt của bạn. Xóa dữ liệu &amp; chơi lại: Cài đặt → Lưu game.</div>
+    </div>
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "dependencies": {
+    "@colyseus/schema": "^2.0.0",
+    "@colyseus/ws-transport": "0.15.0",
+    "@hanoi-virtual/shared": "file:./shared-pkg",
+    "colyseus": "0.15.0"
+  },
+  "description": "Ph\u1ed1 Huy\u1ec7n \u2014 Colyseus game server + static client, single port.",
+  "engines": {
+    "node": ">=18"
+  },
+  "main": "server/index.js",
+  "name": "pho-huyen",
+  "private": true,
+  "scripts": {
+    "start": "node index.js"
+  },
+  "version": "1.0.0"
+}
