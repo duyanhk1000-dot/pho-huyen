@@ -2839,8 +2839,15 @@ class Sim {
         const st = this.woodTreeState(treeId);
         if (st.isStump)
             return (0, exports.no)('Cây này đã thành gốc, đợi nó mọc lại đã.');
-        if (this.chops.size > 0)
+        // A live session on the SAME tree: hand its id back instead of
+        // refusing — the first reply may have been lost on a laggy link,
+        // and refusing would deadlock the panel (server holds a session
+        // the client never learned). A session on another tree refuses.
+        for (const [sid, sess] of this.chops) {
+            if (sess.treeId === treeId)
+                return (0, exports.ok)('', { id: sid, lv: this.jobLv('woodcutter'), treeId });
             return (0, exports.no)('Bạn đang chặt gỗ rồi.');
+        }
         const id = (0, constants_js_1.uid)('w');
         this.chops.set(id, { t0: this.now(), treeId });
         this.sessionStart('chop', id);

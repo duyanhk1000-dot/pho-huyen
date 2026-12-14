@@ -58,13 +58,13 @@ function chopData(r) {
 });
 // ── 2. Zone table ──────────────────────────────────────────────────────────
 (0, node_test_1.test)('woodcut: chopZoneHalf table as specified, clamped to [1,7]', () => {
-    strict_1.default.deepEqual((0, index_js_1.chopZoneHalf)(1), { blue: 0.18, gold: 0 });
-    strict_1.default.deepEqual((0, index_js_1.chopZoneHalf)(2), { blue: 0.20, gold: 0 });
-    strict_1.default.deepEqual((0, index_js_1.chopZoneHalf)(3), { blue: 0.22, gold: 0.07 });
-    strict_1.default.deepEqual((0, index_js_1.chopZoneHalf)(4), { blue: 0.24, gold: 0.08 });
-    strict_1.default.deepEqual((0, index_js_1.chopZoneHalf)(5), { blue: 0.26, gold: 0.09 });
-    strict_1.default.deepEqual((0, index_js_1.chopZoneHalf)(6), { blue: 0.28, gold: 0.10 });
-    strict_1.default.deepEqual((0, index_js_1.chopZoneHalf)(7), { blue: 0.30, gold: 0.11 });
+    strict_1.default.deepEqual((0, index_js_1.chopZoneHalf)(1), { blue: 0.26, gold: 0 });
+    strict_1.default.deepEqual((0, index_js_1.chopZoneHalf)(2), { blue: 0.28, gold: 0 });
+    strict_1.default.deepEqual((0, index_js_1.chopZoneHalf)(3), { blue: 0.30, gold: 0.09 });
+    strict_1.default.deepEqual((0, index_js_1.chopZoneHalf)(4), { blue: 0.32, gold: 0.10 });
+    strict_1.default.deepEqual((0, index_js_1.chopZoneHalf)(5), { blue: 0.34, gold: 0.11 });
+    strict_1.default.deepEqual((0, index_js_1.chopZoneHalf)(6), { blue: 0.36, gold: 0.12 });
+    strict_1.default.deepEqual((0, index_js_1.chopZoneHalf)(7), { blue: 0.38, gold: 0.13 });
     strict_1.default.deepEqual((0, index_js_1.chopZoneHalf)(0), (0, index_js_1.chopZoneHalf)(1)); // clamp low
     strict_1.default.deepEqual((0, index_js_1.chopZoneHalf)(9), (0, index_js_1.chopZoneHalf)(7)); // clamp high
 });
@@ -83,25 +83,25 @@ function chopData(r) {
 });
 // ── 3. chopResult boundaries ───────────────────────────────────────────────
 (0, node_test_1.test)('woodcut: chopResult hit/perfect/miss boundaries at Lv 1/3/5/7', () => {
-    // Lv 1: blue 0.18, no gold — centre hit is still just 1 wood.
+    // Lv 1: blue 0.26, no gold — centre hit is still just 1 wood.
     strict_1.default.deepEqual((0, index_js_1.chopResult)(0, 1), { hit: true, perfect: false, wood: 1 });
-    strict_1.default.deepEqual((0, index_js_1.chopResult)(0.18, 1), { hit: true, perfect: false, wood: 1 });
-    strict_1.default.deepEqual((0, index_js_1.chopResult)(0.19, 1), { hit: false, perfect: false, wood: 0 });
-    // Lv 3: blue 0.22, gold 0.07.
-    strict_1.default.deepEqual((0, index_js_1.chopResult)(0.07, 3), { hit: true, perfect: true, wood: 2 });
-    strict_1.default.deepEqual((0, index_js_1.chopResult)(0.08, 3), { hit: true, perfect: false, wood: 1 });
-    strict_1.default.deepEqual((0, index_js_1.chopResult)(0.22, 3), { hit: true, perfect: false, wood: 1 });
-    strict_1.default.deepEqual((0, index_js_1.chopResult)(0.23, 3), { hit: false, perfect: false, wood: 0 });
-    // Lv 5: blue 0.26, gold 0.09.
-    strict_1.default.deepEqual((0, index_js_1.chopResult)(0.09, 5), { hit: true, perfect: true, wood: 2 });
-    strict_1.default.deepEqual((0, index_js_1.chopResult)(0.10, 5), { hit: true, perfect: false, wood: 1 });
-    strict_1.default.deepEqual((0, index_js_1.chopResult)(0.26, 5), { hit: true, perfect: false, wood: 1 });
-    strict_1.default.deepEqual((0, index_js_1.chopResult)(0.27, 5), { hit: false, perfect: false, wood: 0 });
-    // Lv 7: blue 0.30, gold 0.11.
-    strict_1.default.deepEqual((0, index_js_1.chopResult)(0.11, 7), { hit: true, perfect: true, wood: 2 });
-    strict_1.default.deepEqual((0, index_js_1.chopResult)(0.12, 7), { hit: true, perfect: false, wood: 1 });
-    strict_1.default.deepEqual((0, index_js_1.chopResult)(0.30, 7), { hit: true, perfect: false, wood: 1 });
-    strict_1.default.deepEqual((0, index_js_1.chopResult)(0.31, 7), { hit: false, perfect: false, wood: 0 });
+    strict_1.default.deepEqual((0, index_js_1.chopResult)(0.26, 1), { hit: true, perfect: false, wood: 1 });
+    strict_1.default.deepEqual((0, index_js_1.chopResult)(0.27, 1), { hit: false, perfect: false, wood: 0 });
+    // Lv 3: blue 0.30, gold 0.09.
+    strict_1.default.deepEqual((0, index_js_1.chopResult)(0.09, 3), { hit: true, perfect: true, wood: 2 });
+    strict_1.default.deepEqual((0, index_js_1.chopResult)(0.10, 3), { hit: true, perfect: false, wood: 1 });
+    strict_1.default.deepEqual((0, index_js_1.chopResult)(0.30, 3), { hit: true, perfect: false, wood: 1 });
+    strict_1.default.deepEqual((0, index_js_1.chopResult)(0.31, 3), { hit: false, perfect: false, wood: 0 });
+    // Lv 5: blue 0.34, gold 0.11.
+    strict_1.default.deepEqual((0, index_js_1.chopResult)(0.11, 5), { hit: true, perfect: true, wood: 2 });
+    strict_1.default.deepEqual((0, index_js_1.chopResult)(0.12, 5), { hit: true, perfect: false, wood: 1 });
+    strict_1.default.deepEqual((0, index_js_1.chopResult)(0.34, 5), { hit: true, perfect: false, wood: 1 });
+    strict_1.default.deepEqual((0, index_js_1.chopResult)(0.35, 5), { hit: false, perfect: false, wood: 0 });
+    // Lv 7: blue 0.38, gold 0.13.
+    strict_1.default.deepEqual((0, index_js_1.chopResult)(0.13, 7), { hit: true, perfect: true, wood: 2 });
+    strict_1.default.deepEqual((0, index_js_1.chopResult)(0.14, 7), { hit: true, perfect: false, wood: 1 });
+    strict_1.default.deepEqual((0, index_js_1.chopResult)(0.38, 7), { hit: true, perfect: false, wood: 1 });
+    strict_1.default.deepEqual((0, index_js_1.chopResult)(0.39, 7), { hit: false, perfect: false, wood: 0 });
     // Negative offsets are distances — same as positive.
     strict_1.default.deepEqual((0, index_js_1.chopResult)(-0.07, 3), { hit: true, perfect: true, wood: 2 });
 });

@@ -104,6 +104,7 @@ exports.HanoiVirtualRoom = exports.PlayerRoomSchema = void 0;
 const node_http_1 = __importDefault(require("node:http"));
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
+const node_zlib_1 = __importDefault(require("node:zlib"));
 const colyseus_1 = require("colyseus");
 const ws_transport_1 = require("@colyseus/ws-transport");
 const schema_1 = require("@colyseus/schema");
@@ -1554,7 +1555,7 @@ const httpServer = node_http_1.default.createServer((req, res) => {
     // Single-port deploy (e.g. Solare): serve the built client from the same
     // origin as the game server, so one allocated port carries page + WS.
     // VH_CLIENT_DIST overrides the default sibling packages/client/dist.
-    if (serveClientFile(url.pathname, res))
+    if (serveClientFile(url.pathname, req, res))
         return;
     if (node_path_1.default.extname(url.pathname)) {
         res.writeHead(404, { 'Content-Type': 'text/plain' });
@@ -1584,7 +1585,8 @@ const MIME = {
     '.woff2': 'font/woff2',
     '.txt': 'text/plain; charset=utf-8',
 };
-function serveClientFile(pathname, res) {
+const GZIP_EXT = new Set(['.html', '.js', '.css', '.json', '.svg', '.txt', '.mid']);
+function serveClientFile(pathname, req, res) {
     let rel;
     try {
         rel = decodeURIComponent(pathname);
@@ -1606,12 +1608,29 @@ function serveClientFile(pathname, res) {
         if (!node_fs_1.default.existsSync(target))
             return false;
     }
-    const type = MIME[node_path_1.default.extname(target).toLowerCase()] ?? 'application/octet-stream';
+    const ext = node_path_1.default.extname(target).toLowerCase();
+    const type = MIME[ext] ?? 'application/octet-stream';
+    // Hashed Vite assets never change under the same name: cache them hard so
+    // repeat visits skip the Amsterdam round trip entirely. index.html stays
+    // no-cache so a new deploy is picked up immediately.
+    const cache = target.endsWith('index.html')
+        ? 'no-cache'
+        : rel.startsWith('/assets/')
+            ? 'public, max-age=31536000, immutable'
+            : 'public, max-age=86400';
+    // The client bundle is ~900 KB raw but ~285 KB gzipped; on a far-away
+    // node that difference is the whole first-load lag on a phone.
+    const gzip = GZIP_EXT.has(ext) && /\bgzip\b/.test(req.headers['accept-encoding'] ?? '');
     res.writeHead(200, {
         'Content-Type': type,
-        'Cache-Control': target.endsWith('index.html') ? 'no-cache' : 'public, max-age=86400',
+        'Cache-Control': cache,
+        ...(gzip ? { 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' } : {}),
     });
-    node_fs_1.default.createReadStream(target).pipe(res);
+    const stream = node_fs_1.default.createReadStream(target);
+    if (gzip)
+        stream.pipe(node_zlib_1.default.createGzip()).pipe(res);
+    else
+        stream.pipe(res);
     return true;
 }
 const gameServer = new colyseus_1.Server({

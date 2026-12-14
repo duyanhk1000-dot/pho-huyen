@@ -41,13 +41,13 @@ exports.CHOP_STAMINA_HIT = 3;
 exports.WOOD_ITEM_ID = 'go';
 exports.WOOD_PRICE = 9000;
 const CHOP_ZONES = [
-    { blue: 0.18, gold: 0 }, // Lv 1
-    { blue: 0.20, gold: 0 }, // Lv 2
-    { blue: 0.22, gold: 0.07 }, // Lv 3 — gold centre appears (2 wood)
-    { blue: 0.24, gold: 0.08 }, // Lv 4
-    { blue: 0.26, gold: 0.09 }, // Lv 5 — blue widens again
-    { blue: 0.28, gold: 0.10 }, // Lv 6
-    { blue: 0.30, gold: 0.11 }, // Lv 7+
+    { blue: 0.26, gold: 0 }, // Lv 1
+    { blue: 0.28, gold: 0 }, // Lv 2
+    { blue: 0.30, gold: 0.09 }, // Lv 3 — gold centre appears (2 wood)
+    { blue: 0.32, gold: 0.10 }, // Lv 4
+    { blue: 0.34, gold: 0.11 }, // Lv 5 — blue widens again
+    { blue: 0.36, gold: 0.12 }, // Lv 6
+    { blue: 0.38, gold: 0.13 }, // Lv 7+
 ];
 function chopZoneHalf(lv) {
     const c = (0, constants_js_1.clamp)(lv, 1, 7);
